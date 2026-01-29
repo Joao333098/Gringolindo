@@ -1,9 +1,5 @@
+
 {
-  "token": "MTQ1NjMxOTU3MzIyMDM5Mjk5Mw.GQul1P.RYqxUaHzm8s3LHCl7Sl70kd-TSaxEaYz8zNp_A",
-  "settings": {
-    "vendas": "ON",
-    "default_color": "#5865F2",
-    "pagination_items": 5,
-    "inactivity_timeout": 600000
-  }
+  "zhipuApiKey": "4748a8d5285245eaab2387d93f5d5001.ESJYi1jp8KFUI4O2",
+  "model": "glm-4-flash"
 }

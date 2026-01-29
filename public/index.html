@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musi - Transcrição ao Vivo</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb glow-orb-1"></div>
+        <div class="glow-orb glow-orb-2"></div>
+        <div class="glow-orb glow-orb-3"></div>
+    </div>
+
+    <header class="glass-header">
+        <div class="logo">
+            <svg class="logo-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <span class="logo-text">Musi</span>
+        </div>
+        <div class="header-controls">
+            <button class="icon-btn" id="historyBtn" title="Histórico">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                </svg>
+            </button>
+            <button class="icon-btn" id="settingsBtn" title="Configurações">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+            <button class="icon-btn" id="chatToggleBtn" title="Chat AI">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="summary-notification glass-panel" id="summaryNotification" style="display: none;">
+            <div class="notification-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="21" x2="14" y1="4" y2="4"/>
+                    <line x1="10" x2="3" y1="4" y2="4"/>
+                    <line x1="21" x2="12" y1="12" y2="12"/>
+                    <line x1="8" x2="3" y1="12" y2="12"/>
+                    <line x1="21" x2="16" y1="20" y2="20"/>
+                    <line x1="12" x2="3" y1="20" y2="20"/>
+                    <line x1="14" x2="14" y1="2" y2="6"/>
+                    <line x1="8" x2="8" y1="10" y2="14"/>
+                    <line x1="16" x2="16" y1="18" y2="22"/>
+                </svg>
+            </div>
+            <div class="notification-content">
+                <h3>Resumo Automático</h3>
+                <p id="summaryNotificationText">Aguardando ativação...</p>
+            </div>
+            <div class="notification-actions">
+                <button class="notification-close-btn" id="closeSummaryNotification">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <section class="pdf-analysis-section glass-panel" id="pdfAnalysisSection" style="display: none;">
+            <div class="section-header">
+                <h2>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4"/>
+                    </svg>
+                    Análise Visual do PDF
+                    <span class="ai-badge">
+                        <span class="pulse-dot"></span>
+                        IA Ativa
+                    </span>
+                </h2>
+                <button class="control-btn" id="closePdfBtn" title="Fechar PDF">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="pdf-visual-container">
+                <div class="pdf-document-area">
+                    <div class="pdf-canvas-wrapper" id="pdfCanvasWrapper">
+                        <canvas id="pdfCanvas"></canvas>
+                        <div class="pdf-overlay" id="pdfOverlay">
+                            <svg class="scanning-svg" id="scanningSvg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                <defs>
+                                    <linearGradient id="scanGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#00f0ff;stop-opacity:0"/>
+                                        <stop offset="50%" style="stop-color:#00f0ff;stop-opacity:0.8"/>
+                                        <stop offset="100%" style="stop-color:#00f0ff;stop-opacity:0"/>
+                                    </linearGradient>
+                                    <filter id="glow">
+                                        <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                                        <feMerge>
+                                            <feMergeNode in="coloredBlur"/>
+                                            <feMergeNode in="SourceGraphic"/>
+                                        </feMerge>
+                                    </filter>
+                                </defs>
+                                <line class="scan-line" id="scanLine" x1="0" y1="0" x2="100" y2="0" stroke="url(#scanGradient)" stroke-width="0.5" filter="url(#glow)"/>
+                            </svg>
+                        </div>
+                        <div class="pdf-page-nav">
+                            <button class="nav-btn" id="prevPage">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="15 18 9 12 15 6"/>
+                                </svg>
+                            </button>
+                            <span class="page-info" id="pageInfo">1 / 1</span>
+                            <button class="nav-btn" id="nextPage">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="9 18 15 12 9 6"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="pdf-text-content" id="pdfTextContent">
+                        <div class="pdf-text-header">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                            </svg>
+                            Texto do Documento
+                        </div>
+                        <div class="pdf-text-body" id="pdfTextBody"></div>
+                    </div>
+                </div>
+                
+                <div class="ai-understanding-panel" id="aiUnderstandingPanel">
+                    <div class="understanding-header-live">
+                        <div class="ai-icon-container">
+                            <div class="ai-brain-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2a4 4 0 0 1 4 4c0 1.5-.5 2.5-1 3.5l-1 2"/>
+                                    <path d="M8 6a4 4 0 0 0-4 4c0 2 1 3 2 4"/>
+                                    <path d="M12 22a4 4 0 0 0 4-4c0-1.5-.5-2.5-1-3.5"/>
+                                    <path d="M4 14c0 2 2 4 4 4h8"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </div>
+                            <div class="neural-waves">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <h3>IA Entendendo ao Vivo</h3>
+                    </div>
+                    
+                    <div class="understanding-content-live" id="understandingContentLive">
+                        <div class="waiting-state">
+                            <div class="listening-animation">
+                                <div class="wave-container">
+                                    <span class="wave"></span>
+                                    <span class="wave"></span>
+                                    <span class="wave"></span>
+                                    <span class="wave"></span>
+                                    <span class="wave"></span>
+                                </div>
+                            </div>
+                            <p>Aguardando fala para analisar...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="connection-lines" id="connectionLines"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="transcript-section">
+            <div class="section-header">
+                <h2>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <circle cx="12" cy="12" r="3" fill="currentColor"/>
+                    </svg>
+                    Transcrição ao Vivo
+                </h2>
+                <div class="transcript-controls">
+                    <div class="multi-lang-selector" id="multiLangSelector">
+                        <button class="lang-selector-btn" id="langSelectorBtn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="2" x2="22" y1="12" y2="12"/>
+                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                            </svg>
+                            <span id="selectedLangsText">Português</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </button>
+                        <div class="lang-dropdown" id="langDropdown">
+                            <div class="lang-dropdown-header">
+                                <span>Selecione os idiomas</span>
+                                <button class="clear-selection-btn" id="clearSelectionBtn">Limpar</button>
+                            </div>
+                            <label class="lang-option">
+                                <input type="checkbox" value="pt-BR" checked>
+                                <span>🇧🇷 Português (Brasil)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="en-US">
+                                <span>🇺🇸 English (US)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="es-ES">
+                                <span>🇪🇸 Español (España)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="fr-FR">
+                                <span>🇫🇷 Français (France)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="de-DE">
+                                <span>🇩🇪 Deutsch (Deutschland)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="it-IT">
+                                <span>🇮🇹 Italiano (Italia)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="ja-JP">
+                                <span>🇯🇵 日本語 (日本)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="zh-CN">
+                                <span>🇨🇳 中文 (简体)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="ko-KR">
+                                <span>🇰🇷 한국어 (한국)</span>
+                            </label>
+                            <label class="lang-option">
+                                <input type="checkbox" value="ru-RU">
+                                <span>🇷🇺 Русский (Россия)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="translation-controls">
+                        <button class="control-btn translation-toggle" id="translateToggle" title="Tradução ao Vivo">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m5 8 6 6"/>
+                                <path d="m4 14 6-6 2-3"/>
+                                <path d="M2 5h12"/>
+                                <path d="M7 2h1"/>
+                                <path d="m22 22-5-10-5 10"/>
+                                <path d="M14 18h6"/>
+                            </svg>
+                        </button>
+                        <select class="lang-select translate-lang" id="translateLang">
+                            <option value="en">English</option>
+                            <option value="pt">Português</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
+                            <option value="zh">中文</option>
+                            <option value="ja">日本語</option>
+                            <option value="ko">한국어</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="live-transcript-container glass-panel" id="liveTranscriptContainer">
+                <div class="live-transcript-content" id="liveTranscriptContent">
+                    <div class="placeholder-message">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" x2="12" y1="19" y2="22"/>
+                        </svg>
+                        <p>Clique no botão para iniciar a transcrição ao vivo</p>
+                        <span class="hint">Ative a tradução para ver legendas em tempo real</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mic-controls glass-panel">
+                <button class="mic-btn" id="micBtn">
+                    <svg class="mic-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                        <line x1="12" x2="12" y1="19" y2="22"/>
+                    </svg>
+                    <span class="mic-text">Iniciar</span>
+                </button>
+                <div class="audio-visualizer" id="audioVisualizer">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </div>
+                <button class="action-btn" id="clearBtn" title="Limpar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <aside class="functions-panel glass-panel">
+            <h3>Funções</h3>
+            <div class="functions-grid">
+                <button class="function-card" id="analyzeBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    </svg>
+                    <span>Analisar</span>
+                </button>
+                <button class="function-card" id="summarizeBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="21" x2="14" y1="4" y2="4"/>
+                        <line x1="10" x2="3" y1="4" y2="4"/>
+                        <line x1="21" x2="12" y1="12" y2="12"/>
+                        <line x1="8" x2="3" y1="12" y2="12"/>
+                        <line x1="21" x2="16" y1="20" y2="20"/>
+                        <line x1="12" x2="3" y1="20" y2="20"/>
+                        <line x1="14" x2="14" y1="2" y2="6"/>
+                        <line x1="8" x2="8" y1="10" y2="14"/>
+                        <line x1="16" x2="16" y1="18" y2="22"/>
+                    </svg>
+                    <span>Resumir</span>
+                </button>
+                <button class="function-card" id="correctBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                    </svg>
+                    <span>Corrigir</span>
+                </button>
+                <button class="function-card" id="searchBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="m21 21-4.35-4.35"/>
+                    </svg>
+                    <span>Pesquisar</span>
+                </button>
+                <button class="function-card" id="exportBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" x2="12" y1="15" y2="3"/>
+                    </svg>
+                    <span>Exportar</span>
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <div class="chat-modal" id="chatModal">
+        <div class="chat-modal-content glass-panel">
+            <div class="chat-header">
+                <div class="chat-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 8V4H8"/>
+                        <rect width="16" height="12" x="4" y="8" rx="2"/>
+                        <path d="M2 14h2"/>
+                        <path d="M20 14h2"/>
+                        <path d="M15 13v2"/>
+                        <path d="M9 13v2"/>
+                    </svg>
+                </div>
+                <button class="close-btn" id="closeChatBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai-message">
+                    <div class="message-avatar">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 8V4H8"/>
+                            <rect width="16" height="12" x="4" y="8" rx="2"/>
+                            <path d="M2 14h2"/>
+                            <path d="M20 14h2"/>
+                            <path d="M15 13v2"/>
+                            <path d="M9 13v2"/>
+                        </svg>
+                    </div>
+                    <div class="message-content">
+                        <p>Olá! Sou sua assistente de transcrição. Posso analisar e responder sobre o conteúdo transcrito. Como posso ajudar?</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="input-wrapper">
+                    <textarea 
+                        class="chat-input" 
+                        id="chatInput" 
+                        placeholder="Digite sua mensagem..."
+                        rows="1"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" x2="11" y1="2" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-hint">
+                    <span>Enter = nova linha</span>
+                    <span>Shift+Enter = enviar</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-content glass-panel">
+            <div class="settings-header">
+                <h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    Configurações
+                </h3>
+                <button class="close-btn" id="closeSettingsBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="settings-body">
+                <div class="setting-group">
+                    <label>Código de Acesso</label>
+                    <div class="access-code-manager">
+                        <div class="current-code-display">
+                            <div class="code-label">Código Atual:</div>
+                            <div class="code-value" id="currentCodeDisplay">------</div>
+                            <div class="code-expiry" id="codeExpiryDisplay">Nenhum código ativo</div>
+                        </div>
+                        <div class="code-manager-actions">
+                            <button class="view-code-btn" id="viewCodeBtn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                                Ver Código
+                            </button>
+                            <button class="new-code-btn" id="generateCodeBtn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                                </svg>
+                                Gerar Novo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label>Upload de PDF para Análise Visual</label>
+                    <div class="pdf-upload-zone" id="pdfUploadZone">
+                        <input type="file" id="pdfUpload" accept=".pdf" class="pdf-upload-input">
+                        <div class="upload-content">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="12" x2="12" y1="18" y2="12"/>
+                                <line x1="9" x2="15" y1="15" y2="15"/>
+                            </svg>
+                            <p>Arraste um PDF ou clique para selecionar</p>
+                            <span>A IA irá analisar visualmente enquanto você fala</span>
+                        </div>
+                    </div>
+                    <div id="pdfStatus" class="pdf-status"></div>
+                </div>
+
+                <div class="setting-group">
+                    <label>System Prompt da IA</label>
+                    <textarea class="setting-textarea" id="systemPrompt" rows="4">Você é uma assistente inteligente especializada em análise de transcrições. Responda de forma clara e objetiva.</textarea>
+                </div>
+
+                <div class="setting-group">
+                    <label class="toggle-label">
+                        <span>Correção Automática</span>
+                        <input type="checkbox" id="autoCorrect" class="toggle-input">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-group">
+                    <label class="toggle-label">
+                        <span>Modo Thinking da IA</span>
+                        <input type="checkbox" id="thinkingMode" class="toggle-input">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="access-code-modal" id="accessCodeModal" style="display: none;">
+        <div class="access-code-content">
+            <button class="modal-close-x" id="closeAccessCodeModalX">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" x2="6" y1="6" y2="18"/>
+                    <line x1="6" x2="18" y1="6" y2="18"/>
+                </svg>
+            </button>
+            <h3>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                Código de Acesso Gerado
+            </h3>
+            <p>Compartilhe este código para permitir acesso sem senha:</p>
+            <div class="access-code-display" id="accessCodeDisplay">------</div>
+            <p class="access-code-hint">Válido por 24 horas</p>
+            <div class="code-actions">
+                <button class="copy-code-btn" id="copyCodeBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                    </svg>
+                    Copiar
+                </button>
+                <button class="generate-new-btn" id="generateNewBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                    </svg>
+                    Novo Código
+                </button>
+                <button class="close-code-btn" id="closeAccessCodeBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="word-modal" id="wordModal">
+        <div class="word-modal-content glass-panel">
+            <div class="word-original" id="wordOriginal"></div>
+            <div class="word-translation" id="wordTranslation"></div>
+            <div class="word-definition" id="wordDefinition"></div>
+        </div>
+    </div>
+
+    <div class="history-modal" id="historyModal">
+        <div class="history-content glass-panel">
+            <div class="history-header">
+                <h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    Histórico de Transcrições
+                </h3>
+                <div class="history-header-actions">
+                    <button class="clear-history-btn" id="clearHistoryBtn" title="Limpar Histórico">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 6h18"/>
+                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                        </svg>
+                    </button>
+                    <button class="close-btn" id="closeHistoryBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="history-list" id="historyList">
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

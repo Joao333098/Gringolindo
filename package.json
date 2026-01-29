@@ -1,20 +1,22 @@
 {
-  "name": "gringolindo",
+  "name": "nodejs",
   "version": "1.0.0",
-  "description": "Discord Bot Admin Panel",
+  "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "backend": "cd backend && python3 server.py",
-    "frontend": "cd frontend && yarn start",
-    "install-all": "npm install && cd backend && pip3 install -r requirements.txt && cd ../frontend && yarn install"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
   "dependencies": {
-    "@discordjs/voice": "^0.16.1",
-    "axios": "^1.13.2",
-    "discord.js": "^14.25.1",
-    "mercadopago": "^2.11.0",
-    "moment": "^2.30.1",
-    "wio.db": "^4.0.22"
+    "@types/node": "^22.19.1",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "form-data": "^4.0.5",
+    "google-translate-api-x": "^10.7.2",
+    "jsonwebtoken": "^9.0.2",
+    "pdf-parse": "^2.4.5",
+    "zhipuai-sdk-nodejs-v4": "^0.1.12"
   }
 }

@@ -1,88 +1,87 @@
-# SMS Bot - Discord Bot for SMS Number Sales
+# Transcript AI - Transcrição ao Vivo com Chat AI
 
-## Overview
+## Visão Geral
+Site de transcrição de áudio ao vivo com chat AI integrado. Design premium "Liquid Glass" inspirado no iOS 26, com cores preto, branco e neon ciano.
 
-This is a Discord bot built with Discord.js v14 for selling SMS verification numbers through the SMS24H API. The bot provides a complete ticket-based sales system with automated payments via Mercado Pago (Brazilian payment processor) and manual PIX payments.
+## Arquitetura do Projeto
 
-**Core Features:**
-- Ticket-based purchase flow with 5 stages (terms → menu → catalog → confirmation → delivery)
-- Integration with SMS24H API for virtual phone numbers
-- Payment processing via Mercado Pago (automatic) or manual PIX
-- Admin panel for configuration and user management
-- 140+ SMS services available (WhatsApp, Telegram, Instagram, etc.)
-- 15% profit margin on all services
-
-## User Preferences
-
-Preferred communication style: Simple, everyday language.
-
-## System Architecture
-
-### Application Structure
 ```
-├── index.js                    # Main entry point, Discord client setup
-├── config.json                 # Bot token and core settings
-├── ComandosSlash/              # Slash commands
-│   ├── Administracao/          # Admin commands (/painel)
-│   ├── ComandosAdm/            # Staff commands (saldo, config, etc.)
-│   └── Usuarios/               # User commands (/menu)
-├── Eventos/                    # Event handlers
-│   ├── SistemaDeHandlers/      # Main handlers (ticketHandler, menuPrincipal)
-│   ├── Sistema de Compra/      # Purchase system events
-│   └── Sistema de Config/      # Configuration events
-├── Handler/                    # Core modules
-│   ├── sms24h.js              # SMS24H API integration
-│   ├── mercadopago.js         # Payment processing
-│   └── emojis.js              # Emoji constants
-├── DataBaseJson/              # JSON-based database (wio.db)
-└── Functions/                 # Utility functions
+/
+├── public/
+│   ├── index.html      # Estrutura HTML principal
+│   ├── style.css       # Estilos glassmorphism e animações
+│   └── script.js       # Lógica de transcrição e chat
+├── server.js           # Servidor Node.js
+└── package.json        # Dependências do projeto
 ```
 
-### Database Design
-Uses wio.db (JSON-based database) with the following stores:
-- `config.json` - Bot settings, channel IDs, API keys
-- `saldo.json` - User balances
-- `perms.json` - Admin permissions
-- `produto.json` - Product catalog
-- `tema.json` - Visual customization
+## Funcionalidades
 
-### Ticket Flow (5 Stages)
-1. **Terms Acceptance** - User accepts usage terms
-2. **Main Menu** - Dashboard with balance and options
-3. **Service Catalog** - Paginated list (5 items/page) of SMS services
-4. **Purchase Confirmation** - Balance verification and confirmation
-5. **Delivery** - SMS24H API call, number delivery, SMS monitoring
+### Transcrição ao Vivo
+- Usa Web Speech API do navegador
+- Suporta Português, Inglês e Espanhol
+- Texto aparece com efeito fade-in palavra por palavra
+- Palavras clicáveis para tradução usando Google Translate API (quando ativo)
 
-### Key Design Decisions
-- **Anti-duplication System**: Prevents users from opening multiple tickets using both memory Map and database persistence
-- **Navigation**: Uses `interaction.update()` for fluid navigation without message spam
-- **Payment Flexibility**: Supports both automatic (Mercado Pago) and manual (PIX) payment methods
-- **Service Pricing**: 15% margin applied automatically to base prices from SMS24H
+### Chat AI Modal
+- Modal elegante para conversar com a IA
+- Enter = nova linha (não envia)
+- Shift+Enter = envia mensagem
+- Indicador de digitação animado
+- Histórico salvo no localStorage
 
-## External Dependencies
+### Histórico de Transcrições
+- Ao recarregar a página, a transcrição atual é automaticamente salva no histórico
+- Botão de histórico (ícone de relógio) no cabeçalho para acessar transcrições anteriores
+- Cada item do histórico mostra: data/hora, preview do texto
+- Ações disponíveis: Carregar (restaura a transcrição), Exportar (baixa como .txt), Excluir
+- Limite de 50 transcrições no histórico
+- Dados persistidos via localStorage
 
-### NPM Packages
-- `discord.js` ^14.14.1 - Discord API wrapper
-- `axios` ^1.6.7 - HTTP client for API calls
-- `mercadopago` ^2.0.8 - Mercado Pago SDK for payments
-- `wio.db` ^4.0.22 - JSON-based database
-- `moment` ^2.30.1 - Date/time handling
-- `@discordjs/voice` ^0.16.1 - Voice support (optional)
+### Funções Rápidas
+- Analisar: analisa a transcrição atual
+- Resumir: cria resumo do conteúdo
+- Corrigir: verifica erros gramaticais
+- Exportar: baixa como arquivo .txt
 
-### External APIs
-- **SMS24H API** (`https://api.sms24h.org/stubs/handler_api`)
-  - Actions: getNumber, getBalance, getStatus, setStatus
-  - Country default: 73 (Brazil)
-  - Requires API key configuration
+### Análise Visual de PDF
+- Upload de PDF com drag-and-drop ou seleção de arquivo
+- Renderização do PDF usando PDF.js no canvas
+- Painel de texto do documento com destaques em tempo real
+- Sistema de destaque baseado no texto real (não posições arbitrárias)
+- Cores de destaque por relevância: verde (alta), amarelo (média), ciano (baixa)
+- Clique nos cards de correspondência rola para o texto destacado
+- Animação de escaneamento visual durante análise
 
-- **Mercado Pago API**
-  - Used for automatic PIX payment generation
-  - Requires access_token configuration
-  - Webhook support for payment confirmation
+### Configurações
+- Idiomas de transcrição (múltipla seleção)
+- Idioma de tradução
+- System Prompt customizável
+- Modo Thinking da IA
 
-### Configuration Required
-- Discord bot token in `config.json`
-- SMS24H API key via admin panel
-- Mercado Pago access token (optional, for auto payments)
-- PIX key for manual payments (optional)
-- Ticket category and log channel IDs
+## Design
+
+### Paleta de Cores
+- Fundo: #0a0a0a (preto)
+- Glass: rgba(255,255,255,0.03-0.06)
+- Neon: #00f0ff (ciano)
+- Texto: #ffffff
+
+### Efeitos
+- Glassmorphism com backdrop-filter blur(20px)
+- Animações suaves com cubic-bezier
+- Glow neon nos elementos de destaque
+- Orbs flutuantes no background
+
+## Como Executar
+
+```bash
+node server.js
+```
+
+O servidor roda na porta 5000.
+
+## Próximos Passos (Futuro)
+- Integrar Gemma 3 via Hugging Face API
+- Adicionar mais traduções ao dicionário
+- Implementar correção automática com IA
