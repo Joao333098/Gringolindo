@@ -1,67 +1,32 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
-import { Home, Settings, Zap, DollarSign, Package, Activity } from 'lucide-react';
+import { KSLogo } from './ui/KSLogo';
 import BottomNavigation from './BottomNavigation';
 
 const MobileShell = ({ children }) => {
-  const location = useLocation();
-  
-  // Definir título baseado na rota
-  const getPageTitle = () => {
-    switch (location.pathname) {
-      case '/':
-        return 'Dashboard';
-      case '/ticket':
-        return 'Ticket Dinâmico';
-      case '/cargos':
-        return 'Gerência Cargos';
-      case '/saldo':
-        return 'Gerenciar Saldo';
-      case '/payments':
-        return 'Pagamentos';
-      case '/entregas':
-        return 'Entregas';
-      case '/bot':
-        return 'Config Bot';
-      case '/download':
-        return 'Download ZIP';
-      case '/gratian':
-        return 'Gerenciador Gratian';
-      default:
-        return 'Sistema E1';
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-void flex flex-col">
-      {/* Top Status Bar */}
-      <div className="bg-void-surface/90 backdrop-blur-lg border-b border-white/5 sticky top-0 z-40">
-        <div className="mobile-container px-4 py-3">
-          <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-void flex flex-col pb-32">
+      {/* Top Bar */}
+      <header className="fixed top-0 left-0 right-0 z-40 bg-void/80 backdrop-blur-md border-b border-white/5">
+        <div className="flex items-center justify-between px-5 py-4">
+            <KSLogo className="scale-90 origin-left" />
             <div className="flex items-center gap-3">
-              <Zap className="w-5 h-5 text-cyber-red" />
-              <h1 className="font-unbounded font-bold text-lg text-text-primary">
-                {getPageTitle()}
-              </h1>
+                <div className="flex flex-col items-end">
+                    <span className="text-[10px] text-text-dim font-mono">BALANCE</span>
+                    <span className="text-sm font-bold text-cyber-green font-mono">R$ 0,00</span>
+                </div>
+                <div className="w-8 h-8 rounded-lg bg-void-highlight border border-white/10 flex items-center justify-center">
+                    <span className="text-xs font-bold text-cyber-red">U</span>
+                </div>
             </div>
-            
-            {/* Status Indicator */}
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-cyber-green rounded-full animate-pulse" />
-              <span className="text-xs font-mono text-text-secondary">ONLINE</span>
-            </div>
-          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 pb-20">
-        <div className="mobile-container p-4">
-          {children}
-        </div>
+      {/* Content */}
+      <main className="flex-1 px-5 pt-24 animate-in fade-in duration-500">
+        {children}
       </main>
 
-      {/* Bottom Navigation */}
+      {/* Navigation */}
       <BottomNavigation />
     </div>
   );
