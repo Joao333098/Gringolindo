@@ -109,6 +109,21 @@ class GratianBotDeploy(BaseModel):
     app_id: Optional[str] = None
     action: str  # 'create', 'deploy', 'start', 'stop', 'restart'
 
+class ServiceUpdate(BaseModel):
+    services: List[Dict[str, Any]]
+
+class RawConfigUpdate(BaseModel):
+    filename: str
+    content: Dict[str, Any]
+
+class PurchaseRequest(BaseModel):
+    service_id: str
+    quantity: int = 1
+
+class PaymentCreate(BaseModel):
+    amount: float
+    description: str = "Adição de Saldo"
+
 # Authentication functions
 def hash_password(password: str) -> str:
     return hashlib.sha256(f"{password}_VOVO_SALT".encode()).hexdigest()
@@ -447,6 +462,120 @@ async def login(request: LoginRequest):
 @app.get("/api/auth/verify")
 async def verify_auth(current_user: str = Depends(verify_token)):
     return {"valid": True, "user": current_user}
+
+class DiscordCallback(BaseModel):
+    code: str
+    redirect_uri: str
+
+@app.get("/api/auth/discord/login")
+async def discord_login_url(redirect_uri: str):
+    """Retorna a URL de autorização do Discord"""
+    config = read_json_file("./DataBaseJson/config.json")
+    client_id = config.get("discord_client_id")
+
+    if not client_id:
+        # Fallback para Dev/Test se não configurado
+        return {
+            "url": None,
+            "message": "Discord Client ID não configurado.",
+            "mode": "setup"
+        }
+
+    scope = "identify guild.join"
+    # Construct URL
+    url = f"https://discord.com/api/oauth2/authorize?client_id={client_id}&redirect_uri={urllib.parse.quote(redirect_uri)}&response_type=code&scope={urllib.parse.quote(scope)}"
+    return {"url": url}
+
+@app.post("/api/auth/discord/callback")
+async def discord_callback(data: DiscordCallback):
+    """Troca o código pelo token e autentica o usuário"""
+    config = read_json_file("./DataBaseJson/config.json")
+    client_id = config.get("discord_client_id")
+    client_secret = config.get("discord_client_secret")
+
+    if not client_id or not client_secret:
+        # Modo de Desenvolvimento/Fallback
+        if data.code == "DEV_MODE_CODE":
+             return {
+                "access_token": create_access_token(data={"sub": "DevUser", "user_id": "999999999"}),
+                "user": {"id": "999999999", "username": "DevUser", "avatar": None}
+            }
+        raise HTTPException(status_code=400, detail="Discord não configurado")
+
+    # 1. Trocar Code por Token
+    token_url = "https://discord.com/api/oauth2/token"
+    payload = {
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "grant_type": "authorization_code",
+        "code": data.code,
+        "redirect_uri": data.redirect_uri
+    }
+
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+
+    try:
+        response = requests.post(token_url, data=payload, headers=headers)
+        response.raise_for_status()
+        token_data = response.json()
+        access_token = token_data["access_token"]
+    except Exception as e:
+        print(f"Erro Auth Discord: {e}")
+        raise HTTPException(status_code=400, detail="Falha na autenticação com Discord")
+
+    # 2. Obter Info do Usuário
+    user_url = "https://discord.com/api/users/@me"
+    user_headers = {"Authorization": f"Bearer {access_token}"}
+
+    try:
+        user_response = requests.get(user_url, headers=user_headers)
+        user_response.raise_for_status()
+        discord_user = user_response.json()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="Falha ao obter dados do usuário")
+
+    # 3. Registrar/Atualizar Usuário no Sistema
+    users_db = read_json_file("./DataBaseJson/users.json") # Usando users.json como base
+    if "users" not in users_db:
+        users_db["users"] = []
+
+    user_id = discord_user["id"]
+    username = discord_user["username"]
+
+    # Check if user exists
+    user = next((u for u in users_db["users"] if u["id"] == user_id), None)
+
+    if user:
+        user["username"] = username
+        user["avatar"] = discord_user.get("avatar")
+        user["last_login"] = datetime.now(timezone.utc).isoformat()
+    else:
+        user = {
+            "id": user_id,
+            "username": username,
+            "avatar": discord_user.get("avatar"),
+            "saldo": 0.0,
+            "joined_at": datetime.now(timezone.utc).isoformat(),
+            "last_login": datetime.now(timezone.utc).isoformat()
+        }
+        users_db["users"].append(user)
+
+    write_json_file("./DataBaseJson/users.json", users_db)
+
+    # Sync com saldo.json (Legacy Support)
+    saldo_db = read_json_file("./DataBaseJson/saldo.json")
+    if user_id not in saldo_db:
+        saldo_db[user_id] = 0.0
+    write_json_file("./DataBaseJson/saldo.json", saldo_db)
+
+    # 4. Gerar Token JWT do Sistema
+    jwt_token = create_access_token(data={"sub": username, "user_id": user_id})
+
+    return {
+        "access_token": jwt_token,
+        "token_type": "bearer",
+        "user": user
+    }
 
 @app.get("/api/dashboard/stats")
 async def get_dashboard_stats(current_user: str = Depends(verify_token)):
@@ -1075,6 +1204,154 @@ async def get_advanced_analytics(current_user: str = Depends(verify_token)):
             continue
     
     return analytics
+
+# 8.1 Loja / Services
+@app.get("/api/store/services")
+async def get_store_services():
+    """Retorna a lista de serviços (produtos) disponíveis"""
+    # Tenta ler de DataBaseJson, se falhar, tenta da raiz (compatibilidade)
+    services = read_json_file("./DataBaseJson/services.json")
+    if not services:
+         services = read_json_file("./services.json")
+
+    return services.get("servicos", [])
+
+@app.post("/api/store/services")
+async def update_store_services(update: ServiceUpdate, current_user: str = Depends(verify_token)):
+    """Atualiza a lista de serviços (Admin)"""
+    data = {"servicos": update.services}
+    write_json_file("./DataBaseJson/services.json", data)
+    log_action("services_updated")
+    return {"message": "Serviços atualizados com sucesso", "count": len(update.services)}
+
+# 8.2 Configuração Raw (Universal JSON Editor)
+@app.get("/api/admin/config/raw/{filename}")
+async def get_raw_config(filename: str, current_user: str = Depends(verify_token)):
+    """Lê qualquer arquivo JSON de configuração permitido"""
+    allowed_files = ["config.json", "services.json", "system_config.json", "webhooks.json", "coupons.json", "blacklist.json", "painel.json"]
+
+    if filename not in allowed_files:
+        raise HTTPException(status_code=403, detail="Arquivo não permitido")
+
+    return read_json_file(f"./DataBaseJson/{filename}")
+
+@app.post("/api/admin/config/raw")
+async def update_raw_config(update: RawConfigUpdate, current_user: str = Depends(verify_token)):
+    """Atualiza qualquer arquivo JSON de configuração permitido"""
+    allowed_files = ["config.json", "services.json", "system_config.json", "webhooks.json", "coupons.json", "blacklist.json", "painel.json"]
+
+    if update.filename not in allowed_files:
+        raise HTTPException(status_code=403, detail="Arquivo não permitido")
+
+    write_json_file(f"./DataBaseJson/{update.filename}", update.content)
+    log_action(f"raw_config_updated_{update.filename}")
+
+    return {"message": f"Arquivo {update.filename} atualizado com sucesso"}
+
+# 8.3 Compra de Serviços (Consome Saldo)
+@app.post("/api/store/purchase")
+async def purchase_service(request: PurchaseRequest, current_user: str = Depends(verify_token)):
+    """Realiza a compra de um serviço utilizando saldo"""
+
+    # 1. Identificar Usuário
+    users_db = read_json_file("./DataBaseJson/users.json")
+    user = next((u for u in users_db.get("users", []) if u["username"] == current_user), None)
+
+    # Fallback para legacy (vovo)
+    if not user and current_user == "vovo":
+         user = {"id": "vovo_admin", "username": "vovo", "saldo": 999999.0}
+
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+
+    # 2. Identificar Serviço
+    services_db = read_json_file("./DataBaseJson/services.json")
+    if not services_db:
+        services_db = read_json_file("./services.json")
+
+    service = next((s for s in services_db.get("servicos", []) if s["id"] == request.service_id), None)
+
+    if not service:
+        raise HTTPException(status_code=404, detail="Serviço não encontrado")
+
+    if service.get("qtd_disp", 0) < request.quantity:
+        raise HTTPException(status_code=400, detail="Estoque insuficiente")
+
+    total_cost = service.get("preco_final", 0) * request.quantity
+
+    # 3. Verificar Saldo
+    user_balance = user.get("saldo", 0)
+    # Check legacy saldo.json if 0 in users.json
+    if user_balance == 0:
+         saldo_legacy = read_json_file("./DataBaseJson/saldo.json")
+         user_balance = float(saldo_legacy.get(user["id"], 0))
+         user["saldo"] = user_balance # Update user object logic
+
+    if user_balance < total_cost:
+        raise HTTPException(status_code=400, detail=f"Saldo insuficiente. Necessário: R$ {total_cost:.2f}")
+
+    # 4. Processar Transação
+    # Decrementar Saldo
+    user["saldo"] -= total_cost
+    write_json_file("./DataBaseJson/users.json", users_db)
+
+    # Atualizar Legacy Saldo
+    saldo_legacy = read_json_file("./DataBaseJson/saldo.json")
+    saldo_legacy[user["id"]] = user["saldo"]
+    write_json_file("./DataBaseJson/saldo.json", saldo_legacy)
+
+    # Decrementar Estoque
+    service["qtd_disp"] -= request.quantity
+    write_json_file("./DataBaseJson/services.json", services_db)
+
+    # Log Transação
+    historico = read_json_file("./DataBaseJson/historico.json")
+    if "vendas" not in historico:
+        historico["vendas"] = []
+
+    compra = {
+        "id": str(uuid.uuid4()),
+        "user_id": user["id"],
+        "username": user["username"],
+        "service_name": service["nome"],
+        "service_id": service["id"],
+        "quantity": request.quantity,
+        "total_cost": total_cost,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "status": "completed" # Mock instant delivery
+    }
+    historico["vendas"].append(compra)
+    write_json_file("./DataBaseJson/historico.json", historico)
+
+    log_action("purchase_completed", user["id"], {"service": service["nome"], "cost": total_cost})
+
+    return {
+        "message": "Compra realizada com sucesso!",
+        "new_balance": user["saldo"],
+        "purchase": compra
+    }
+
+# 8.4 Pagamento (Geração de Pix - Mock/Real)
+@app.post("/api/payment/pix")
+async def create_pix_payment(payment: PaymentCreate, current_user: str = Depends(verify_token)):
+    """Gera um pagamento Pix (Mock ou MP) para adicionar saldo"""
+
+    # Simulação de QR Code (Em produção, integraria com Mercado Pago SDK)
+    mock_qr_code = f"00020126580014BR.GOV.BCB.PIX0136{uuid.uuid4()}5204000053039865405{payment.amount}5802BR5913Kaeli System6008Brasilia62070503***6304{secrets.token_hex(2).upper()}"
+    mock_qr_code_base64 = "data:image/png;base64,..." # Frontend gera o QR visual
+
+    payment_id = str(uuid.uuid4())
+
+    # Salvar intenção de pagamento (opcional)
+
+    return {
+        "payment_id": payment_id,
+        "qr_code": mock_qr_code,
+        "qr_code_base64": mock_qr_code_base64,
+        "amount": payment.amount,
+        "instructions": "Escaneie o QR Code para adicionar saldo automaticamente.",
+        "status": "pending"
+    }
 
 # ROTAS EXISTENTES CONTINUAM...
 # (mantendo todas as rotas originais)
