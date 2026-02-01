@@ -52,6 +52,16 @@ class LoginRequest(BaseModel):
     username: str
     password: str
 
+class DiscordLoginRequest(BaseModel):
+    code: str
+
+class StoreBuyRequest(BaseModel):
+    service_id: str
+    quantity: int = 1
+
+class RawConfigUpdate(BaseModel):
+    content: Dict[str, Any]
+
 class BotTokenConfig(BaseModel):
     token: str
 
@@ -469,6 +479,114 @@ async def get_dashboard_stats(current_user: str = Depends(verify_token)):
     return stats
 
 # NOVAS FUNCIONALIDADES
+
+# 0. Auth Discord & Configuração Geral
+
+@app.post("/api/auth/discord/login")
+async def discord_login(request: DiscordLoginRequest):
+    """
+    Troca o código do Discord por um token e cria sessão JWT.
+    Se as credenciais não estiverem configuradas, usa modo Mock.
+    """
+    config = read_json_file("./DataBaseJson/config.json")
+    client_id = config.get("client_id") or os.getenv("DISCORD_CLIENT_ID")
+    client_secret = config.get("client_secret") or os.getenv("DISCORD_CLIENT_SECRET")
+    redirect_uri = config.get("redirect_uri") or "http://localhost:3000/auth/callback"
+
+    # Modo Mock (se não tiver credenciais)
+    if not client_id or not client_secret:
+        print("[Auth] Credenciais Discord ausentes. Usando Mock Login.")
+        # Simula um usuário admin
+        mock_user = {
+            "id": "123456789",
+            "username": "AdminGlitch",
+            "discriminator": "0000",
+            "avatar": None
+        }
+        access_token = create_access_token(data={"sub": mock_user["username"], "user_id": mock_user["id"], "role": "admin"})
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": mock_user
+        }
+
+    # Fluxo Real OAuth2
+    try:
+        data = {
+            'client_id': client_id,
+            'client_secret': client_secret,
+            'grant_type': 'authorization_code',
+            'code': request.code,
+            'redirect_uri': redirect_uri
+        }
+        headers = {'Content-Type': 'application/x-www-form-urlencoded'}
+
+        token_response = requests.post('https://discord.com/api/oauth2/token', data=data, headers=headers)
+        token_response.raise_for_status()
+        tokens = token_response.json()
+
+        user_response = requests.get('https://discord.com/api/users/@me', headers={
+            'Authorization': f"Bearer {tokens['access_token']}"
+        })
+        user_response.raise_for_status()
+        user_data = user_response.json()
+
+        # Verificar admin (simples check por ID no config ou allow all por enquanto)
+        # admins = config.get("admin_ids", [])
+        # if user_data['id'] not in admins: ...
+
+        access_token = create_access_token(data={"sub": user_data['username'], "user_id": user_data['id']})
+
+        return {
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": user_data
+        }
+
+    except Exception as e:
+        print(f"[Auth] Erro no login Discord: {e}")
+        raise HTTPException(status_code=400, detail="Falha na autenticação com Discord")
+
+@app.get("/api/store/services")
+async def get_store_services():
+    """Retorna lista de serviços disponíveis na loja"""
+    services = read_json_file("./services.json") # Tenta ler do root primeiro
+    if not services:
+        services = read_json_file("./DataBaseJson/produto.json") # Fallback
+
+    # Se ainda vazio, retorna estrutura vazia
+    if not services:
+        return {"servicos": []}
+
+    return services
+
+@app.post("/api/store/buy/{service_id}")
+async def buy_service(service_id: str, request: StoreBuyRequest):
+    """Simula compra de serviço via Pix"""
+    # Mock Pix Code
+    pix_payload = f"00020126580014BR.GOV.BCB.PIX0136123e4567-e89b-12d3-a456-4266141740005204000053039865802BR5913Kaeli System6008Brasilia62070503***6304{secrets.token_hex(4).upper()}"
+
+    log_action("store_purchase_attempt", details={"service_id": service_id, "quantity": request.quantity})
+
+    return {
+        "status": "pending",
+        "qr_code": pix_payload,
+        "qr_code_base64": "", # Opcional: gerar imagem real qrcode se tiver lib
+        "message": "Aguardando pagamento Pix...",
+        "transaction_id": str(uuid.uuid4())
+    }
+
+@app.get("/api/admin/config/raw")
+async def get_raw_config(current_user: str = Depends(verify_token)):
+    """Lê a configuração completa (God Mode)"""
+    return read_json_file("./DataBaseJson/config.json")
+
+@app.post("/api/admin/config/raw")
+async def update_raw_config(update: RawConfigUpdate, current_user: str = Depends(verify_token)):
+    """Atualiza a configuração completa (God Mode)"""
+    write_json_file("./DataBaseJson/config.json", update.content)
+    log_action("admin_raw_config_update", details={"keys_updated": list(update.content.keys())})
+    return {"message": "Configuração global atualizada com sucesso"}
 
 # 1. Sistema de Blacklist
 @app.get("/api/blacklist")

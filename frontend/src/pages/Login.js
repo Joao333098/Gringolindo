@@ -1,136 +1,113 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { User, Lock, ArrowRight, ShieldAlert } from 'lucide-react';
+import KSLogo from '../components/ui/KSLogo';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { Zap, Shield, Terminal } from 'lucide-react';
-import { toast } from 'sonner';
 
-const Login = ({ onLogin }) => {
-  const [credentials, setCredentials] = useState({ username: '', password: '' });
+const Login = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // Função para login Mock (Desenvolvimento/Demonstração)
+  const handleMockLogin = async () => {
+    if (process.env.NODE_ENV === 'production') {
+       alert("Mock login is disabled in production.");
+       return;
+    }
     setLoading(true);
-
     try {
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials)
+      const baseUrl = process.env.REACT_APP_BACKEND_URL || '';
+      // Envia um código falso para acionar o Mock Login no backend
+      const response = await axios.post(`${baseUrl}/api/auth/discord/login`, {
+        code: "mock_code_dev_env"
       });
 
-      const data = await response.json();
+      const { access_token, user } = response.data;
+      localStorage.setItem('access_token', access_token);
+      localStorage.setItem('user', JSON.stringify(user));
 
-      if (response.ok) {
-        localStorage.setItem('admin_token', data.access_token);
-        toast.success('ACESSO AUTORIZADO');
-        onLogin();
-        navigate('/');
-      } else {
-        toast.error('CREDENCIAIS INVÁLIDAS');
-      }
+      navigate('/admin');
     } catch (error) {
-      toast.error('ERRO DE CONEXÃO');
+      console.error("Login failed", error);
+      alert("Falha no login.");
     } finally {
       setLoading(false);
     }
   };
 
+  const handleDiscordLogin = () => {
+     // Em produção, redirecionar para URL real do Discord
+     // Em desenvolvimento, permitir mock se client_id não estiver configurado
+     const clientId = process.env.REACT_APP_DISCORD_CLIENT_ID;
+
+     if (clientId) {
+        const redirectUri = encodeURIComponent(`${window.location.origin}/auth/callback`);
+        window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=identify`;
+     } else {
+        if (process.env.NODE_ENV !== 'production') {
+           // Fallback para dev
+           if (window.confirm("CLIENT_ID não configurado. Usar Mock Login (DEV ONLY)?")) {
+              handleMockLogin();
+           }
+        } else {
+           alert("Erro de configuração: CLIENT_ID ausente.");
+        }
+     }
+  };
+
   return (
-    <div className="min-h-screen bg-void flex items-center justify-center p-4 relative">
-      {/* Background Image */}
-      <div 
-        className="absolute inset-0 opacity-20 bg-cover bg-center"
-        style={{
-          backgroundImage: 'url(https://images.unsplash.com/photo-1767477665606-a29603e1c479?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwxfHxnbGl0Y2glMjBhcnQlMjByZWQlMjBibGFjayUyMGFic3RyYWN0JTIwdGV4dHVyZXxlbnwwfHx8fDE3Njg2NzMxNDJ8MA&ixlib=rb-4.1.0&q=85)'
-        }}
-      />
-      
-      {/* Glitch overlay */}
-      <div className="absolute inset-0 bg-void-overlay" />
-      
-      <div className="mobile-container w-full max-w-md relative z-10">
-        <div className="glass-card rounded-3xl p-8">
-          {/* Logo/Header */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center gap-3 mb-4">
-              <Terminal className="w-8 h-8 text-cyber-red" />
-              <Shield className="w-10 h-10 text-cyber-red" />
-              <Zap className="w-8 h-8 text-cyber-red" />
-            </div>
-            <h1 
-              className="text-3xl font-unbounded font-black text-cyber-red glitch-text tracking-tight"
-              data-text="SISTEMA E1"
-            >
-              SISTEMA E1
-            </h1>
-            <p className="text-text-secondary font-mono text-sm mt-2 tracking-wider">
-              PAINEL ADMINISTRATIVO
-            </p>
-          </div>
+    <div className="min-h-screen bg-void flex items-center justify-center p-4 relative overflow-hidden">
+       {/* Background Effects */}
+       <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 pointer-events-none" />
+       <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-cyber-red/20 blur-[120px] rounded-full animate-pulse" />
 
-          {/* Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="form-group">
-              <label className="form-label" htmlFor="username">
-                USUÁRIO
-              </label>
-              <input
-                id="username"
-                type="text"
-                data-testid="login-input-username"
-                className="form-input"
-                placeholder="Digite seu usuário"
-                value={credentials.username}
-                onChange={(e) => setCredentials(prev => ({ ...prev, username: e.target.value }))}
-                required
-                autoComplete="username"
-              />
-            </div>
+       <motion.div
+         initial={{ scale: 0.9, opacity: 0 }}
+         animate={{ scale: 1, opacity: 1 }}
+         transition={{ duration: 0.5 }}
+         className="w-full max-w-md bg-void-surface border border-void-border p-8 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.5)] relative z-10"
+       >
+         <div className="mb-8 flex justify-center">
+           <KSLogo className="scale-125" />
+         </div>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">
-                SENHA DE ACESSO
-              </label>
-              <input
-                id="password"
-                type="password"
-                data-testid="login-input-password"
-                className="form-input"
-                placeholder="Digite sua senha"
-                value={credentials.password}
-                onChange={(e) => setCredentials(prev => ({ ...prev, password: e.target.value }))}
-                required
-                autoComplete="current-password"
-              />
-            </div>
+         <div className="text-center mb-8">
+           <h2 className="text-2xl font-bold text-white mb-2">BEM-VINDO AO SISTEMA</h2>
+           <p className="text-text-secondary text-sm">Faça login para acessar o painel administrativo</p>
+         </div>
 
-            <button
-              type="submit"
-              data-testid="login-submit-button"
-              disabled={loading}
-              className="w-full cyber-btn py-4 rounded-full text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <span className="inline-flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  VERIFICANDO...
-                </span>
-              ) : (
-                'ACESSAR SISTEMA'
-              )}
-            </button>
-          </form>
+         <div className="space-y-4">
+           <button
+             onClick={handleDiscordLogin}
+             disabled={loading}
+             className="w-full bg-[#5865F2] hover:bg-[#4752C4] text-white py-3 rounded-xl font-bold transition-all flex items-center justify-center gap-3 group"
+           >
+             {loading ? (
+               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+             ) : (
+               <>
+                 <User className="w-5 h-5" />
+                 ENTRAR COM DISCORD
+               </>
+             )}
+           </button>
 
-          {/* Status Info */}
-          <div className="mt-8 pt-6 border-t border-void-border">
-            <div className="flex items-center justify-center gap-2 text-xs font-mono text-text-secondary">
-              <div className="w-2 h-2 bg-cyber-green rounded-full animate-pulse" />
-              <span className="status-online">SISTEMA OPERACIONAL</span>
-            </div>
-          </div>
-        </div>
-      </div>
+           <div className="relative flex py-2 items-center">
+             <div className="flex-grow border-t border-void-border"></div>
+             <span className="flex-shrink-0 mx-4 text-gray-600 text-xs">ACESSO RESTRITO</span>
+             <div className="flex-grow border-t border-void-border"></div>
+           </div>
+
+           <div className="bg-cyber-red/5 border border-cyber-red/10 rounded-lg p-3 flex items-start gap-3">
+              <ShieldAlert className="w-5 h-5 text-cyber-red shrink-0 mt-0.5" />
+              <div className="text-xs text-text-secondary">
+                <span className="text-cyber-red font-bold block mb-1">ÁREA PROTEGIDA</span>
+                Acesso exclusivo para administradores da Kaeli System. Todas as ações são monitoradas.
+              </div>
+           </div>
+         </div>
+       </motion.div>
     </div>
   );
 };
