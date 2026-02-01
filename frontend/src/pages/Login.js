@@ -1,14 +1,33 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Zap, Shield, Terminal } from 'lucide-react';
+import { Zap, Shield, Key } from 'lucide-react';
 import { toast } from 'sonner';
+import KSLogo from '../components/ui/KSLogo';
 
 const Login = ({ onLogin }) => {
+  const [showAdmin, setShowAdmin] = useState(false);
   const [credentials, setCredentials] = useState({ username: '', password: '' });
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const handleDiscordLogin = async () => {
+    setLoading(true);
+    try {
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/discord/login`);
+        const data = await response.json();
+        if (data.url) {
+            window.location.href = data.url;
+        } else {
+            toast.error('Erro ao iniciar login Discord');
+        }
+    } catch (e) {
+        toast.error('Erro de conexão');
+    } finally {
+        setLoading(false);
+    }
+  };
+
+  const handleAdminSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
@@ -37,96 +56,107 @@ const Login = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen bg-void flex items-center justify-center p-4 relative">
-      {/* Background Image */}
+    <div className="min-h-screen bg-void flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background Effects */}
+      <div className="absolute inset-0 bg-void" />
       <div 
-        className="absolute inset-0 opacity-20 bg-cover bg-center"
+        className="absolute inset-0 opacity-10 pointer-events-none"
         style={{
-          backgroundImage: 'url(https://images.unsplash.com/photo-1767477665606-a29603e1c479?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwxfHxnbGl0Y2glMjBhcnQlMjByZWQlMjBibGFjayUyMGFic3RyYWN0JTIwdGV4dHVyZXxlbnwwfHx8fDE3Njg2NzMxNDJ8MA&ixlib=rb-4.1.0&q=85)'
+            backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 1px, #FF003C 1px, #FF003C 2px)',
+            backgroundSize: '100% 4px'
         }}
       />
       
-      {/* Glitch overlay */}
-      <div className="absolute inset-0 bg-void-overlay" />
-      
-      <div className="mobile-container w-full max-w-md relative z-10">
-        <div className="glass-card rounded-3xl p-8">
+      <div className="w-full max-w-md relative z-10 animate-in fade-in zoom-in duration-500">
+        <div className="glass-card rounded-3xl p-8 border border-cyber-red/30 shadow-[0_0_50px_rgba(255,0,60,0.1)]">
           {/* Logo/Header */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center gap-3 mb-4">
-              <Terminal className="w-8 h-8 text-cyber-red" />
-              <Shield className="w-10 h-10 text-cyber-red" />
-              <Zap className="w-8 h-8 text-cyber-red" />
+          <div className="text-center mb-10">
+            <div className="flex justify-center mb-6">
+                 <KSLogo size="large" />
             </div>
-            <h1 
-              className="text-3xl font-unbounded font-black text-cyber-red glitch-text tracking-tight"
-              data-text="SISTEMA E1"
-            >
-              SISTEMA E1
-            </h1>
-            <p className="text-text-secondary font-mono text-sm mt-2 tracking-wider">
-              PAINEL ADMINISTRATIVO
+            <p className="text-text-secondary font-mono text-sm tracking-widest uppercase">
+              Secure Access Gateway
             </p>
           </div>
 
-          {/* Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="form-group">
-              <label className="form-label" htmlFor="username">
-                USUÁRIO
-              </label>
-              <input
-                id="username"
-                type="text"
-                data-testid="login-input-username"
-                className="form-input"
-                placeholder="Digite seu usuário"
-                value={credentials.username}
-                onChange={(e) => setCredentials(prev => ({ ...prev, username: e.target.value }))}
-                required
-                autoComplete="username"
-              />
-            </div>
+          {!showAdmin ? (
+              <div className="space-y-6">
+                  <button
+                    onClick={handleDiscordLogin}
+                    disabled={loading}
+                    className="w-full bg-[#5865F2] hover:bg-[#4752C4] text-white font-unbounded py-4 rounded-xl shadow-lg transition-all transform hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3"
+                  >
+                      {loading ? (
+                          <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      ) : (
+                          <Zap className="w-5 h-5 fill-current" />
+                      )}
+                      LOGIN COM DISCORD
+                  </button>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">
-                SENHA DE ACESSO
-              </label>
-              <input
-                id="password"
-                type="password"
-                data-testid="login-input-password"
-                className="form-input"
-                placeholder="Digite sua senha"
-                value={credentials.password}
-                onChange={(e) => setCredentials(prev => ({ ...prev, password: e.target.value }))}
-                required
-                autoComplete="current-password"
-              />
-            </div>
+                  <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                          <div className="w-full border-t border-white/10"></div>
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-void-surface px-2 text-text-dim">Opções de Acesso</span>
+                      </div>
+                  </div>
 
-            <button
-              type="submit"
-              data-testid="login-submit-button"
-              disabled={loading}
-              className="w-full cyber-btn py-4 rounded-full text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <span className="inline-flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  VERIFICANDO...
-                </span>
-              ) : (
-                'ACESSAR SISTEMA'
-              )}
-            </button>
-          </form>
+                  <button
+                    onClick={() => setShowAdmin(true)}
+                    className="w-full text-text-dim hover:text-cyber-red text-xs font-mono py-2 transition-colors"
+                  >
+                      Acesso Administrativo (Legacy)
+                  </button>
+              </div>
+          ) : (
+              <form onSubmit={handleAdminSubmit} className="space-y-6">
+                <div className="form-group">
+                  <label className="text-xs font-mono text-cyber-red mb-1 block">USUÁRIO ADMIN</label>
+                  <input
+                    type="text"
+                    className="w-full bg-void-highlight border border-white/10 rounded-lg px-4 py-3 text-white focus:border-cyber-red outline-none transition-colors font-mono"
+                    placeholder="vovo"
+                    value={credentials.username}
+                    onChange={(e) => setCredentials(prev => ({ ...prev, username: e.target.value }))}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="text-xs font-mono text-cyber-red mb-1 block">SENHA</label>
+                  <input
+                    type="password"
+                    className="w-full bg-void-highlight border border-white/10 rounded-lg px-4 py-3 text-white focus:border-cyber-red outline-none transition-colors font-mono"
+                    placeholder="••••••••"
+                    value={credentials.password}
+                    onChange={(e) => setCredentials(prev => ({ ...prev, password: e.target.value }))}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full cyber-btn py-3 rounded-lg text-sm"
+                >
+                  {loading ? 'VERIFICANDO...' : 'ACESSAR PAINEL'}
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setShowAdmin(false)}
+                    className="w-full text-text-dim hover:text-white text-xs font-mono py-2"
+                >
+                    Voltar
+                </button>
+              </form>
+          )}
 
           {/* Status Info */}
-          <div className="mt-8 pt-6 border-t border-void-border">
-            <div className="flex items-center justify-center gap-2 text-xs font-mono text-text-secondary">
-              <div className="w-2 h-2 bg-cyber-green rounded-full animate-pulse" />
-              <span className="status-online">SISTEMA OPERACIONAL</span>
+          <div className="mt-8 pt-6 border-t border-white/5">
+            <div className="flex items-center justify-between text-[10px] font-mono text-text-dim">
+              <span>SYSTEM: ONLINE</span>
+              <span>ENC: AES-256</span>
             </div>
           </div>
         </div>
