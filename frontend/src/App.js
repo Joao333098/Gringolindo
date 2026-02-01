@@ -1,78 +1,60 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from './components/ui/sonner';
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import TicketConfig from './pages/TicketConfig';
-import CargoConfig from './pages/CargoConfig';
-import SaldoManager from './pages/SaldoManager';
-import PaymentConfig from './pages/PaymentConfig';
-import EntregaLogs from './pages/EntregaLogs';
-import BotConfig from './pages/BotConfig';
-import ProjectDownload from './pages/ProjectDownload';
-import GratianManager from './pages/GratianManager';
-import MobileShell from './components/MobileShell';
+import StoreHome from './pages/StoreHome';
+import AdminConfig from './pages/AdminConfig';
+import ShellSelector from './components/ShellSelector';
 import './App.css';
 
-function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const token = localStorage.getItem('admin_token');
-    if (token) {
-      // Verificar token
-      fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/verify`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      })
-      .then(res => {
-        if (res.ok) {
-          setIsAuthenticated(true);
-        } else {
-          localStorage.removeItem('admin_token');
-        }
-      })
-      .catch(() => {
-        localStorage.removeItem('admin_token');
-      })
-      .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-void flex items-center justify-center">
-        <div className="text-cyber-red font-mono animate-pulse">
-          INICIALIZANDO SISTEMA...
-        </div>
-      </div>
-    );
+// Componente para rotas protegidas
+const ProtectedRoute = ({ children }) => {
+  const token = localStorage.getItem('access_token');
+  // Validação simples (token existe). Idealmente validaria com backend.
+  if (!token) {
+    return <Navigate to="/login" replace />;
   }
+  return children;
+};
+
+function AppContent() {
+  const location = useLocation();
+  const isLoginPage = location.pathname === '/login';
 
   return (
-    <div className="App bg-void min-h-screen text-text-primary font-mono">
+    <>
+      {isLoginPage ? (
+        <Routes>
+          <Route path="/login" element={<Login />} />
+        </Routes>
+      ) : (
+        <ShellSelector>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<Navigate to="/store" replace />} />
+            <Route path="/store" element={<StoreHome />} />
+
+            {/* Protected Routes */}
+            <Route path="/admin" element={
+              <ProtectedRoute>
+                <AdminConfig />
+              </ProtectedRoute>
+            } />
+
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/store" replace />} />
+          </Routes>
+        </ShellSelector>
+      )}
+    </>
+  );
+}
+
+function App() {
+  return (
+    <div className="App bg-void min-h-screen text-text-primary font-mono selection:bg-cyber-red selection:text-white">
       <Router>
-        {!isAuthenticated ? (
-          <Login onLogin={() => setIsAuthenticated(true)} />
-        ) : (
-          <MobileShell>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/ticket" element={<TicketConfig />} />
-              <Route path="/cargos" element={<CargoConfig />} />
-              <Route path="/saldo" element={<SaldoManager />} />
-              <Route path="/payments" element={<PaymentConfig />} />
-              <Route path="/entregas" element={<EntregaLogs />} />
-              <Route path="/bot" element={<BotConfig />} />
-              <Route path="/download" element={<ProjectDownload />} />
-              <Route path="/gratian" element={<GratianManager />} />
-            </Routes>
-          </MobileShell>
-        )}
+        <AppContent />
       </Router>
       <Toaster 
         theme="dark"
