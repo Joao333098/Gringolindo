@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from './components/ui/sonner';
 import Login from './pages/Login';
+import AuthCallback from './pages/AuthCallback';
+import StoreHome from './pages/StoreHome';
 import Dashboard from './pages/Dashboard';
+import AdminConfig from './pages/AdminConfig';
 import TicketConfig from './pages/TicketConfig';
 import CargoConfig from './pages/CargoConfig';
 import SaldoManager from './pages/SaldoManager';
@@ -11,7 +14,7 @@ import EntregaLogs from './pages/EntregaLogs';
 import BotConfig from './pages/BotConfig';
 import ProjectDownload from './pages/ProjectDownload';
 import GratianManager from './pages/GratianManager';
-import MobileShell from './components/MobileShell';
+import ShellSelector from './components/ShellSelector';
 import './App.css';
 
 function App() {
@@ -56,23 +59,40 @@ function App() {
   return (
     <div className="App bg-void min-h-screen text-text-primary font-mono">
       <Router>
-        {!isAuthenticated ? (
-          <Login onLogin={() => setIsAuthenticated(true)} />
-        ) : (
-          <MobileShell>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/ticket" element={<TicketConfig />} />
-              <Route path="/cargos" element={<CargoConfig />} />
-              <Route path="/saldo" element={<SaldoManager />} />
-              <Route path="/payments" element={<PaymentConfig />} />
-              <Route path="/entregas" element={<EntregaLogs />} />
-              <Route path="/bot" element={<BotConfig />} />
-              <Route path="/download" element={<ProjectDownload />} />
-              <Route path="/gratian" element={<GratianManager />} />
-            </Routes>
-          </MobileShell>
-        )}
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/login" element={
+            isAuthenticated ? <Navigate to="/" /> : <Login onLogin={() => setIsAuthenticated(true)} />
+          } />
+
+          <Route path="/auth/callback" element={
+            <AuthCallback onLogin={() => setIsAuthenticated(true)} />
+          } />
+
+          {/* Protected Routes */}
+          <Route path="/*" element={
+            isAuthenticated ? (
+              <ShellSelector>
+                <Routes>
+                  <Route path="/" element={<StoreHome />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/admin/config" element={<AdminConfig />} />
+                  <Route path="/ticket" element={<TicketConfig />} />
+                  <Route path="/cargos" element={<CargoConfig />} />
+                  <Route path="/saldo" element={<SaldoManager />} />
+                  <Route path="/payments" element={<PaymentConfig />} />
+                  <Route path="/entregas" element={<EntregaLogs />} />
+                  <Route path="/bot" element={<BotConfig />} />
+                  <Route path="/download" element={<ProjectDownload />} />
+                  <Route path="/gratian" element={<GratianManager />} />
+                  <Route path="*" element={<Navigate to="/" />} />
+                </Routes>
+              </ShellSelector>
+            ) : (
+              <Navigate to="/login" />
+            )
+          } />
+        </Routes>
       </Router>
       <Toaster 
         theme="dark"

@@ -1,10 +1,11 @@
-from fastapi import FastAPI, HTTPException, Depends, status
+from fastapi import FastAPI, HTTPException, Depends, status, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from typing import Optional, Dict, List, Any
 import json
 import os
+import urllib.parse
 import hashlib
 import jwt
 from datetime import datetime, timedelta, timezone
@@ -127,10 +128,19 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) 
         token = credentials.credentials
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         username = payload.get("sub")
-        if username != "vovo":
-            print(f"[Auth] Usuário inválido no token: {username}")
-            raise HTTPException(status_code=401, detail="Usuário não autorizado")
-        return username
+
+        # Admin check
+        if username == "vovo":
+            return username
+
+        # Regular user check (Discord ID) - assume regular user if it's a digit string
+        if username and username.isdigit():
+            return username
+
+        # If we get here, it's neither admin nor a valid user ID
+        print(f"[Auth] Usuário inválido no token: {username}")
+        raise HTTPException(status_code=401, detail="Usuário não autorizado")
+
     except jwt.ExpiredSignatureError:
         print("[Auth] Token expirado")
         raise HTTPException(status_code=401, detail="Sessão expirada. Faça login novamente.")
@@ -396,6 +406,269 @@ def restart_discord_bot() -> bool:
     except Exception as e:
         print(f"Erro ao reiniciar bot: {e}")
         return False
+
+# ROTAS DE ADMINISTRAÇÃO (RAW CONFIG)
+
+@app.get("/api/admin/config/files")
+async def list_config_files(current_user: str = Depends(verify_token)):
+    """Lista todos os arquivos JSON configuráveis"""
+    if current_user != "vovo":  # Apenas admin
+        # Check if user ID is in admin list from config
+        config = read_json_file("./DataBaseJson/config.json")
+        admin_ids = config.get("admin_ids", [])
+        if current_user not in admin_ids:
+             raise HTTPException(status_code=403, detail="Acesso negado")
+
+    files = []
+    try:
+        for f in os.listdir("./DataBaseJson"):
+            if f.endswith(".json"):
+                files.append(f)
+    except FileNotFoundError:
+        pass
+    return {"files": sorted(files)}
+
+@app.get("/api/admin/config/raw")
+async def get_raw_config(filename: str, current_user: str = Depends(verify_token)):
+    """Lê o conteúdo cru de um arquivo JSON"""
+    if current_user != "vovo":
+        config = read_json_file("./DataBaseJson/config.json")
+        admin_ids = config.get("admin_ids", [])
+        if current_user not in admin_ids:
+             raise HTTPException(status_code=403, detail="Acesso negado")
+
+    if not filename.endswith(".json") or "/" in filename or "\\" in filename:
+        raise HTTPException(status_code=400, detail="Nome de arquivo inválido")
+
+    filepath = f"./DataBaseJson/{filename}"
+    return read_json_file(filepath)
+
+@app.post("/api/admin/config/raw")
+async def save_raw_config(filename: str, content: Dict = Body(...), current_user: str = Depends(verify_token)):
+    """Salva o conteúdo cru em um arquivo JSON"""
+    if current_user != "vovo":
+        config = read_json_file("./DataBaseJson/config.json")
+        admin_ids = config.get("admin_ids", [])
+        if current_user not in admin_ids:
+             raise HTTPException(status_code=403, detail="Acesso negado")
+
+    if not filename.endswith(".json") or "/" in filename or "\\" in filename:
+        raise HTTPException(status_code=400, detail="Nome de arquivo inválido")
+
+    filepath = f"./DataBaseJson/{filename}"
+
+    # Backup before saving
+    try:
+        if os.path.exists(filepath):
+            shutil.copy2(filepath, f"{filepath}.bak")
+    except Exception as e:
+        print(f"Erro ao criar backup: {e}")
+
+    write_json_file(filepath, content)
+    log_action("raw_config_updated", current_user, {"filename": filename})
+
+    return {"message": "Configuração salva com sucesso"}
+
+
+# ROTAS DA LOJA
+
+@app.get("/api/store/services")
+async def get_store_services():
+    """Lista produtos disponíveis"""
+    services = read_json_file("./DataBaseJson/services.json")
+    return services.get("services", [])
+
+@app.post("/api/store/buy/{service_id}")
+async def buy_service(service_id: str, current_user: str = Depends(verify_token)):
+    """Compra um produto"""
+    # 1. Get Service
+    services_db = read_json_file("./DataBaseJson/services.json")
+    service = next((s for s in services_db.get("services", []) if s["id"] == service_id), None)
+
+    if not service:
+        raise HTTPException(status_code=404, detail="Produto não encontrado")
+
+    price = float(service.get("price", 0))
+
+    # 2. Check Balance (saldo.json is the authority for now)
+    saldo_db = read_json_file("./DataBaseJson/saldo.json")
+    user_balance = float(saldo_db.get(current_user, 0.0))
+
+    if user_balance < price:
+        raise HTTPException(status_code=400, detail="Saldo insuficiente")
+
+    # 3. Deduct Balance
+    saldo_db[current_user] = user_balance - price
+    write_json_file("./DataBaseJson/saldo.json", saldo_db)
+
+    # 4. Log Transaction (Historico)
+    historico = read_json_file("./DataBaseJson/historico.json")
+    if "compras" not in historico:
+        historico["compras"] = []
+
+    purchase = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user,
+        "service_id": service_id,
+        "service_name": service["name"],
+        "price": price,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+    historico["compras"].append(purchase)
+    write_json_file("./DataBaseJson/historico.json", historico)
+
+    log_action("purchase_made", current_user, {"service": service["name"], "price": price})
+
+    return {
+        "success": True,
+        "message": f"Compra de {service['name']} realizada com sucesso!",
+        "new_balance": saldo_db[current_user],
+        "purchase_id": purchase["id"]
+    }
+
+@app.post("/api/store/pix/create")
+async def create_pix_payment(amount: float = Body(..., embed=True), current_user: str = Depends(verify_token)):
+    """Cria um pagamento PIX (Simulação/Mercado Pago)"""
+    # Mock Response for Frontend Dev
+    import base64
+    fake_payload = f"00020126580014BR.GOV.BCB.PIX0136{uuid.uuid4()}5204000053039865405{amount}5802BR5913KS System Inc6008Brasilia62070503***6304"
+
+    return {
+        "qr_code": fake_payload,
+        "qr_code_base64": base64.b64encode(fake_payload.encode()).decode(),
+        "payment_id": str(uuid.uuid4()),
+        "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat()
+    }
+
+# ROTAS DE AUTENTICAÇÃO DISCORD
+
+@app.get("/api/auth/discord/login")
+async def discord_login_redirect():
+    """Redireciona para o OAuth2 do Discord"""
+    config = read_json_file("./DataBaseJson/config.json")
+    client_id = config.get("client_id")
+    redirect_uri = config.get("redirect_uri", "http://localhost:3000/auth/callback")
+
+    if not client_id:
+        raise HTTPException(status_code=500, detail="Client ID não configurado no admin")
+
+    scope = "identify email"
+    base_url = "https://discord.com/api/oauth2/authorize"
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": scope
+    }
+
+    url = f"{base_url}?{urllib.parse.urlencode(params)}"
+    return {"url": url}
+
+@app.post("/api/auth/discord/callback")
+async def discord_callback(code: str = Body(..., embed=True)):
+    """Troca o código por um token de acesso"""
+    config = read_json_file("./DataBaseJson/config.json")
+    client_id = config.get("client_id")
+    client_secret = config.get("client_secret")
+    redirect_uri = config.get("redirect_uri", "http://localhost:3000/auth/callback")
+
+    if not client_id or not client_secret:
+        raise HTTPException(status_code=500, detail="Credenciais Discord não configuradas")
+
+    # Exchange code
+    data = {
+        'client_id': client_id,
+        'client_secret': client_secret,
+        'grant_type': 'authorization_code',
+        'code': code,
+        'redirect_uri': redirect_uri
+    }
+
+    headers = {'Content-Type': 'application/x-www-form-urlencoded'}
+
+    try:
+        r = requests.post('https://discord.com/api/oauth2/token', data=data, headers=headers)
+        r.raise_for_status()
+        token_data = r.json()
+        access_token = token_data['access_token']
+
+        # Get User Info
+        user_r = requests.get('https://discord.com/api/users/@me', headers={
+            'Authorization': f"Bearer {access_token}"
+        })
+        user_r.raise_for_status()
+        user_info = user_r.json()
+
+        user_id = user_info['id']
+        username = user_info['username']
+        avatar = user_info['avatar']
+
+        # Update/Create User in JSON
+        users_db = read_json_file("./DataBaseJson/users.json")
+        if "users" not in users_db:
+            users_db["users"] = []
+
+        user = next((u for u in users_db["users"] if u["id"] == user_id), None)
+
+        if user:
+            user["username"] = username
+            user["avatar"] = avatar
+            user["last_login"] = datetime.now(timezone.utc).isoformat()
+        else:
+            new_user = {
+                "id": user_id,
+                "username": username,
+                "avatar": avatar,
+                "saldo": 0.0,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "last_login": datetime.now(timezone.utc).isoformat(),
+                "blocked": False
+            }
+            users_db["users"].append(new_user)
+
+        write_json_file("./DataBaseJson/users.json", users_db)
+
+        # Generate our JWT
+        jwt_token = create_access_token(data={
+            "sub": user_id,
+            "username": username,
+            "role": "user"
+        })
+
+        return {
+            "access_token": jwt_token,
+            "token_type": "bearer",
+            "user": {
+                "id": user_id,
+                "username": username,
+                "avatar": avatar
+            }
+        }
+
+    except Exception as e:
+        print(f"Erro no login Discord: {e}")
+        raise HTTPException(status_code=400, detail="Falha na autenticação com Discord")
+
+@app.get("/api/users/me")
+async def get_current_user_profile(current_user_id: str = Depends(verify_token)):
+    if current_user_id == "vovo":
+        return {
+            "id": "admin",
+            "username": "Admin",
+            "saldo": 999999.0,
+            "role": "admin",
+            "avatar": None
+        }
+
+    users_db = read_json_file("./DataBaseJson/users.json")
+    user = next((u for u in users_db.get("users", []) if u["id"] == current_user_id), None)
+
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+
+    return user
+
 
 # ROTAS EXISTENTES (mantidas)
 

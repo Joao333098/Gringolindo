@@ -1,0 +1,31 @@
+{
+  "services": [
+    {
+      "id": "premium_vip",
+      "name": "VIP Premium",
+      "description": "Acesso exclusivo a todos os recursos.",
+      "price": 29.99,
+      "image": "https://via.placeholder.com/150",
+      "category": "subscription",
+      "featured": true
+    },
+    {
+      "id": "nitro_booster",
+      "name": "Nitro Booster",
+      "description": "Boost para seu servidor.",
+      "price": 14.99,
+      "image": "https://via.placeholder.com/150",
+      "category": "consumable",
+      "featured": false
+    },
+    {
+      "id": "gold_coins",
+      "name": "1000 Gold Coins",
+      "description": "Moeda virtual do sistema.",
+      "price": 9.99,
+      "image": "https://via.placeholder.com/150",
+      "category": "currency",
+      "featured": false
+    }
+  ]
+}
